@@ -71,9 +71,12 @@ Identificar os mercados com preços sistematicamente mais baixos, por produto e 
 1. **Preço relativo:** para cada produto e mês, dividimos o `PPK` pela mediana do produto naquele mês (`PPK_Relativo`).
    - Interpretação: 1,0 = na mediana; 0,9 = 10% mais barato; 1,2 = 20% mais caro.
    - Motivo: retirar o efeito da inflação. Sem isso, um mercado coletado só nos meses de preço alto pareceria caro.
-2. **Agrupamento:** KMeans com k = 3 sobre o `PPK_Relativo`, por produto e por ano. Os grupos são ordenados pelo centroide: 0 = barato, 1 = mediano, 2 = caro.
-   - **Por que k = 3:** o número de grupos foi escolhido pela interpretação que queremos dar a eles, não por um critério estatístico. Três grupos correspondem diretamente às categorias que fazem sentido para o consumidor: barato, "normal" e caro. Com k = 2, perderíamos a faixa intermediária; com mais grupos, as categorias deixariam de ter um significado claro.
-3. **Ranking por ano:** para cada produto, o mercado que mais aparece no grupo escolhido. Depois, por ano, os mercados que lideram em mais produtos.
+2. **Agrupamento:** KMeans sobre o `PPK_Relativo`, por produto e por ano. Os grupos são numerados pelo centroide, do mais barato (0) ao mais caro (k − 1), e analisados um a um: número de registros, preço relativo médio, mínimo e máximo, e mercados que mais aparecem em cada grupo.
+   - **Escolha do k:** o número de grupos não é fixado à mão, porque isso traria um viés nosso para o resultado. Para cada produto e ano, rodamos o KMeans com k de 2 a 8 e escolhemos o k de maior **coeficiente de silhueta** médio, que mede o quanto cada ponto está mais perto do próprio grupo do que do grupo vizinho.
+   - **Resultado da escolha:** o k varia bastante entre produtos e anos (de 2 a 8; o mais comum foi k = 2, em 26 casos). Ou seja, não há um k único que sirva para todos os produtos.
+   - **Limitação:** com uma única variável, a silhueta tende a crescer com o k, e em 20 casos o k escolhido ficou no limite de 8. O limite existe para que os grupos não fiquem pequenos demais para serem analisados.
+   - **O que os grupos mostram:** nos produtos com k = 2 (leite, óleo, farinha, macarrão), a maioria dos registros fica num grupo perto da mediana e uma minoria forma um grupo bem mais caro. Nos produtos com k alto (tomate, banana, ovo, pão), os grupos das pontas têm muitas vezes menos de 2% dos registros: são preços isolados, e não um conjunto de mercados baratos.
+3. **Ranking por ano:** para cada produto, o mercado que mais aparece no grupo escolhido (0 = grupo mais barato, −1 = grupo mais caro). Depois, por ano, os mercados que lideram em mais produtos.
 4. **Consistência entre anos:** quantas vezes cada mercado foi o primeiro do ranking em cada ano.
 5. **Filtro genérico:** repetição da análise agrupando variações do mesmo item (ex.: cortes de carne → `Carne`, `Frango Sobrecoxa` → `Frango`).
 
@@ -95,13 +98,12 @@ Ou seja, existem mercados consistentemente baratos ou caros. Pelo nível de pre�
 - **mais baratos:** SUP_06, SUP_04, SUP_46, SUP_47 e SUP_01, entre 11% e 13% abaixo da mediana;
 - **mais caros:** SUP_34, SUP_07, SUP_27, SUP_15 e SUP_32, entre 7% e 13% acima da mediana.
 
-O ranking feito com as funções de agrupamento chega a um resultado parecido para os baratos, mas não para os caros: o SUP_33 aparecia como um dos mais caros e, pelo nível de preço, não está entre os 5 mais caros. Isso acontece porque essas funções contam quantas linhas de cada mercado caem em cada grupo, e não quanto o mercado cobra a mais ou a menos.
+O ranking feito com as funções de agrupamento chega a um resultado parecido, mas não igual. Entre os baratos, SUP_01, SUP_04 e SUP_06 aparecem nos dois métodos, mas o SUP_36 só aparece no agrupamento. Entre os caros, SUP_34, SUP_07 e SUP_15 aparecem nos dois, enquanto SUP_08 e SUP_38 só aparecem no agrupamento. Isso acontece porque essas funções contam quantas linhas de cada mercado caem em cada grupo, e não quanto o mercado cobra a mais ou a menos.
 
-**Por produto:** em 2026, o SUP_04 e o SUP_01 empataram como mercados de menor preço, com 7 produtos cada, mas em itens diferentes:
+**Por produto:** em 2026, o SUP_01 foi o mercado de menor preço em mais produtos (7), seguido do SUP_04 (5), em itens diferentes:
 
-- **SUP_04:** arroz, café, pão, farinha e frango sobrecoxa;
-- **SUP_01:** feijão, açúcar, carne (acém), ovo e macarrão;
-- **os dois:** manteiga e óleo baratos.
+- **SUP_01:** manteiga, farinha, feijão, açúcar, carne (acém), frango peito e macarrão;
+- **SUP_04:** arroz, café, pão, óleo e frango sobrecoxa.
 
 Ou seja, não existe um único "melhor mercado": o melhor depende do produto.
 
